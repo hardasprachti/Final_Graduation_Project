@@ -202,3 +202,9 @@ def tagged(tag: str, body: SafeText, **attrs: int | str) -> SafeText:
         rendered += f' {name}="{value}"'
     escaped = body.replace("<", "‹")
     return SafeText(f"<{tag}{rendered}>{escaped}</{tag}>")
+
+
+def app_version(value: str) -> SafeText | None:
+    """Dotted version numbers would otherwise read as long digit runs. Anything else is dropped."""
+    value = value.strip()
+    return SafeText(value) if re.fullmatch(r"\d{1,3}(?:\.\d{1,4}){1,2}", value) else None

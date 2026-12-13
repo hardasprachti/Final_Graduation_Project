@@ -122,3 +122,11 @@ def test_log_filter():
     except ValueError:
         out = _logged("failed", exc_info=True)
     assert "ValueError" in out and "ABCDE1234F" not in out
+
+
+def test_app_version_accepts_only_version_strings():
+    from backend.safety.pii import app_version
+
+    assert app_version(" 17.45.1 ") == "17.45.1" and isinstance(app_version("17.45.1"), SafeText)
+    for bad in ("", "9876543210", "ABCDE1234F", "98765.43210", "call 17.45"):
+        assert app_version(bad) is None
