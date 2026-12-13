@@ -65,3 +65,34 @@ def test_sources(monkeypatch):
 
     monkeypatch.setattr(get_settings(), "sources_config", FIXTURES / "sources.yaml")
     return FIXTURES / "sources.yaml"
+
+
+PAGES = {
+    "https://amc.example.org/hdfc-mid-cap": "mid_cap.html",
+    "https://amc.example.org/hdfc-small-cap": "small_cap.html",
+    "https://amfi.example.org/kyc": "kyc.html",
+    "https://investor.sebi.gov.in/": "sebi.html",
+}
+
+
+def mock_pages(router, overrides: dict | None = None):
+    import httpx
+
+    for url, name in PAGES.items():
+        response = (overrides or {}).get(url) or httpx.Response(200, content=(FIXTURES / name).read_bytes())
+        router.get(url).mock(return_value=response)
+
+
+@pytest.fixture
+def corpus(db, test_sources):
+    """The fixture pages, fetched, chunked and embedded into the test database."""
+    import respx
+
+    from backend.sources.index import Index
+    from backend.sources.refresh import refresh_all
+
+    with respx.mock as router:
+        mock_pages(router)
+        report = refresh_all()
+    assert not report.failed
+    return Index()
