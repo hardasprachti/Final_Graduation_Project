@@ -1,0 +1,17 @@
+reply_max_sentences: 3
+pulse_max_words: 250
+explainer_max_bullets: 6
+explainer_distinct_links: 2
+themes_max: 5
+top_themes: 3
+quotes: 3
+quote_max_words: 40
+action_ideas: 3
+review_window_days: 28
+rag_max_rounds: 3
+reviewer_max_revisions: 1
+weekly_max_retries: 2
+repeat_threshold: 5
+repeat_window_days: 7
+low_confidence_below: 0.6
+similarity_min: 0.80
