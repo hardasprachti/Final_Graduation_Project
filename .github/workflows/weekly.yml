@@ -1,0 +1,43 @@
+# Starts the weekly loop on Mondays at 09:00 IST and waits for it to finish.
+# Repository secrets: APP_URL (e.g. https://your-app.onrender.com) and CRON_TOKEN.
+name: weekly run
+
+on:
+  schedule:
+    - cron: "30 3 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: weekly-run
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      APP_URL: ${{ secrets.APP_URL }}
+      CRON_TOKEN: ${{ secrets.CRON_TOKEN }}
+    steps:
+      - name: Wake the app
+        run: curl --fail --silent --show-error --retry 10 --retry-delay 15 --retry-all-errors "$APP_URL/health"
+
+      - name: Start the run and wait for it
+        run: |
+          set -euo pipefail
+          auth="Authorization: Bearer $CRON_TOKEN"
+          id=$(curl --fail --silent --show-error -X POST -H "$auth" "$APP_URL/runs/weekly" | jq -r .id)
+          echo "run $id started"
+          for _ in $(seq 1 120); do
+            sleep 15
+            run=$(curl --fail --silent --show-error --retry 3 --retry-all-errors -H "$auth" "$APP_URL/runs/$id")
+            status=$(jq -r .status <<<"$run")
+            echo "status: $status"
+            case "$status" in
+              completed) exit 0 ;;
+              failed) jq -r '.error, (.steps[] | "\(.name): \(.status)")' <<<"$run"; exit 1 ;;
+            esac
+          done
+          echo "the run did not finish in time"
+          exit 1
