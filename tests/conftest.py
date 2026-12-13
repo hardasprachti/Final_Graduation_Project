@@ -1,0 +1,55 @@
+"""Tests use their own database, so development data is never touched."""
+
+import os
+
+import pytest
+from sqlalchemy import create_engine, text
+
+TEST_DB_URL = "postgresql+psycopg://groww:groww@localhost:5432/groww_test"
+os.environ["DATABASE_URL"] = TEST_DB_URL
+
+
+@pytest.fixture(scope="session")
+def engine():
+    from alembic import command
+    from alembic.config import Config
+
+    from backend.settings import ROOT
+
+    admin = create_engine(TEST_DB_URL.rsplit("/", 1)[0] + "/groww", isolation_level="AUTOCOMMIT")
+    with admin.connect() as conn:
+        if not conn.scalar(text("SELECT 1 FROM pg_database WHERE datname = 'groww_test'")):
+            conn.execute(text("CREATE DATABASE groww_test"))
+    admin.dispose()
+    command.upgrade(Config(str(ROOT / "alembic.ini")), "head")
+    engine = create_engine(TEST_DB_URL)
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def db(engine):
+    """Every session in the test joins one transaction that is rolled back."""
+    from backend.db import session as db_session
+
+    connection = engine.connect()
+    transaction = connection.begin()
+    db_session.configure(bind=connection, join_transaction_mode="create_savepoint")
+    with db_session.session_scope() as s:
+        yield s
+    db_session.reset()
+    transaction.rollback()
+    connection.close()
+
+
+@pytest.fixture
+def committed_db(engine):
+    """Real commits, for concurrency tests; tables are emptied afterwards."""
+    from backend.db import session as db_session
+    from backend.db.models import Base
+
+    db_session.reset()
+    yield
+    with engine.begin() as conn:
+        names = ", ".join(t.name for t in Base.metadata.sorted_tables)
+        conn.execute(text(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))

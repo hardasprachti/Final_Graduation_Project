@@ -63,7 +63,9 @@ _AMOUNT_AFTER = re.compile(
     r"^\s*(?:/-|rupees?\b|rs\b|inr\b|lakhs?\b|crores?\b|cr\b|per\s+month\b|a\s+month\b|monthly\b|p\.?m\.?\b)",
     re.I,
 )
-_UNIT_AFTER = re.compile(r"^\s*(?:%|percent\b|days?\b|months?\b|years?\b|yrs?\b)", re.I)
+_UNIT_AFTER = re.compile(
+    r"^\s*(?:%|percent\b|days?\b|months?\b|years?\b|yrs?\b|reviews?\b|questions?\b|times\b)", re.I
+)
 
 
 def _digit_words_to_digits(text: str) -> str:
