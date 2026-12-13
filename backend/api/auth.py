@@ -31,10 +31,18 @@ def _same(a: str, b: str) -> bool:
     return hmac.compare_digest(a.encode(), b.encode())
 
 
+def _visitor(request: Request) -> str:
+    """Who to count wrong passwords against. Behind a proxy, only the address it appended is trusted."""
+    forwarded = ",".join(request.headers.getlist("x-forwarded-for"))
+    if get_settings().trust_proxy and forwarded:
+        return forwarded.rsplit(",", 1)[-1].strip()
+    return request.client.host if request.client else "unknown"
+
+
 @router.post("/auth/login")
 def login(body: Login, request: Request, response: Response):
     signer = _signer()
-    client = request.client.host if request.client else "unknown"
+    client = _visitor(request)
     now = time.monotonic()
     failures = [t for t in request.app.state.failures.get(client, []) if now - t < WINDOW_SECONDS]
     if len(failures) >= MAX_FAILURES:

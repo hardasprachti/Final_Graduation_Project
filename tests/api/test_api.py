@@ -2,10 +2,12 @@ import datetime as dt
 import io
 import logging
 import re
+import tempfile
 
 import pytest
 import respx
 from fastapi.testclient import TestClient
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from backend.actions.gateway import RecordingGateway
 from backend.api.app import create_app
@@ -308,3 +310,49 @@ def test_upload_pulse_themes_and_sources(client, db):
     assert client.get("/claims").json() == []
     assert client.get("/runs").json()[0]["id"] == run.id
     assert client.get("/pulses/999").status_code == 404
+
+
+def test_a_forged_forwarding_header_does_not_reset_the_login_limit(corpus, monkeypatch):
+    """Deployed behind a proxy: the visitor writes the first address, the proxy appends the last."""
+    monkeypatch.setattr(get_settings(), "trust_proxy", True, raising=False)
+    proxied = ProxyHeadersMiddleware(create_app(), trusted_hosts="*")
+    with TestClient(proxied) as client:
+        codes = [
+            client.post(
+                "/auth/login",
+                json={"password": "no"},
+                headers={"x-forwarded-for": f"10.0.0.{attempt}, 203.0.113.7"},
+            ).status_code
+            for attempt in range(6)
+        ]
+    assert codes == [401] * 5 + [429]
+
+
+@pytest.fixture
+def disk_writes(monkeypatch):
+    """Counts uploads that overflow from memory into a temporary file."""
+    writes = []
+    original = tempfile.SpooledTemporaryFile.rollover
+
+    def rollover(self):
+        writes.append(1)
+        original(self)
+
+    monkeypatch.setattr(tempfile.SpooledTemporaryFile, "rollover", rollover)
+    return writes
+
+
+def test_a_large_reviews_file_is_never_written_to_disk(client, disk_writes):
+    """Raw reviews hold names and personal numbers until they are scrubbed, so they stay in memory."""
+    rows = "".join(f"{'slow app ' * 500}{n},2,2026-12-01\n" for n in range(300))
+    data = f"content,score,at\n{rows}".encode()
+    assert len(data) > 1_000_000
+    response = client.post("/reviews/upload", files={"file": ("r.csv", data)})
+    assert response.status_code == 200 and response.json()["stored"] == 300
+    assert disk_writes == []
+
+
+def test_an_oversized_upload_is_refused_before_it_is_read(client, disk_writes):
+    response = client.post("/reviews/upload", files={"file": ("r.csv", b"x" * 11_000_000)})
+    assert response.status_code == 413
+    assert disk_writes == []

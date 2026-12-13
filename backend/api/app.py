@@ -7,6 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import NoResultFound
+from starlette.formparsers import MultiPartParser
 
 from backend.api import (
     auth,
@@ -20,6 +21,10 @@ from backend.api import (
 from backend.safety.logfilter import PiiLogFilter
 from backend.safety.pii import scrub
 from backend.settings import ROOT
+
+MAX_UPLOAD_REQUEST = routes_weekly.MAX_UPLOAD + 64 * 1024  # the file and its multipart framing
+# Uploads stay in memory: a reviews file holds names and personal numbers until it is scrubbed.
+MultiPartParser.spool_max_size = MAX_UPLOAD_REQUEST
 
 
 def protect_logs() -> None:
@@ -48,6 +53,14 @@ def create_app() -> FastAPI:
         openapi_url=None,
     )
     app.state.failures = {}
+
+    @app.middleware("http")
+    async def bounded_uploads(request: Request, call_next):
+        if request.headers.get("content-type", "").lower().startswith("multipart/"):
+            length = request.headers.get("content-length", "")
+            if not length.isdigit() or int(length) > MAX_UPLOAD_REQUEST:
+                return JSONResponse({"detail": "uploads are limited to 10 MB"}, status_code=413)
+        return await call_next(request)
 
     @app.middleware("http")
     async def no_pii_in_urls(request: Request, call_next):

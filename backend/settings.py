@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     app_password: SecretStr = SecretStr("")
     session_secret: SecretStr = SecretStr("")
     cron_token: SecretStr = SecretStr("")
+    trust_proxy: bool = False  # set only where a proxy appends x-forwarded-for
     sources_config: Path = CONFIG_DIR / "sources.yaml"
 
 

@@ -2,9 +2,13 @@ import datetime as dt
 
 import httpx
 import respx
+import yaml
 
 from backend.db import models
+from backend.link import canonical
+from backend.link.canonical import Bullet
 from backend.safety.pii import scrub
+from backend.settings import get_settings
 from backend.sources import refresh
 from backend.sources.embed import embed
 from tests.conftest import mock_pages
@@ -91,3 +95,41 @@ def test_sources_removed_from_the_allowlist_are_dropped(corpus, db, monkeypatch,
     monkeypatch.setattr(get_settings(), "sources_config", trimmed)
     _refresh()
     assert all(r.source_url != MID for r in corpus.search(q("exit load"), "hdfc_mid_cap"))
+
+
+def _active_explainer(db, url, fact="exit_load"):
+    bullet = Bullet("Exit load is 1% within 1 year.", url, 1)
+    identifier = canonical.create(
+        db, run_id=None, version=1, fact_type=fact, scheme_id="hdfc_mid_cap", topic=q("exit load"),
+        bullets=[bullet],
+    ).id
+    canonical.approve(db, identifier)
+    db.commit()
+    return identifier
+
+
+def _status(db, identifier):
+    db.expire_all()
+    return db.get(models.Explainer, identifier).status
+
+
+def test_any_refresh_marks_explainers_of_a_changed_page_stale(corpus, db):
+    """Passages get new ids when re-indexed, so an explainer of the old ones must not stay canonical."""
+    changed = _active_explainer(db, MID)
+    untouched = _active_explainer(db, KYC, fact="other")
+    page = b"<html><body><h2>Exit load</h2><p>Exit load of 3% within 90 days.</p></body></html>"
+    _refresh({MID: httpx.Response(200, content=page)})
+    assert _status(db, changed) == "stale"
+    assert _status(db, untouched) != "stale"
+
+
+def test_explainers_of_a_page_taken_off_the_allowlist_are_stale(corpus, db, tmp_path, monkeypatch):
+    identifier = _active_explainer(db, KYC)
+    settings = get_settings()
+    config = yaml.safe_load(settings.sources_config.read_text(encoding="utf-8"))
+    config["sources"] = [entry for entry in config["sources"] if entry["url"] != KYC]
+    trimmed = tmp_path / "sources.yaml"
+    trimmed.write_text(yaml.safe_dump(config), encoding="utf-8")
+    monkeypatch.setattr(settings, "sources_config", trimmed)
+    _refresh()
+    assert _status(db, identifier) == "stale"

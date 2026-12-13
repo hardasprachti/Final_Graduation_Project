@@ -7,6 +7,7 @@ from sqlalchemy import delete, select
 
 from backend.db.models import ChunkRow, SourceRow
 from backend.db.session import session_scope
+from backend.link import canonical
 from backend.safety.pii import from_official_source
 from backend.sources.allowlist import Source, load_allowlist
 from backend.sources.chunk import chunk
@@ -66,7 +67,9 @@ def refresh_all() -> RefreshReport:
     report = RefreshReport()
     sources = load_allowlist()
     with session_scope() as s:  # pages no longer allowed must not be retrievable
-        s.execute(delete(SourceRow).where(SourceRow.url.not_in([source.url for source in sources])))
+        unlisted = SourceRow.url.not_in([source.url for source in sources])
+        removed = s.scalars(delete(SourceRow).where(unlisted).returning(SourceRow.url)).all()
+        canonical.mark_stale(s, list(removed))
     for source in sources:
         try:
             chunks = _load(source)
@@ -77,6 +80,8 @@ def refresh_all() -> RefreshReport:
                 row = _row(s, source)
                 if row.content_hash != digest:
                     _index(s, row, chunks, digest)
+                    # The passages have new ids now, so whatever cited the old ones is out of date.
+                    canonical.mark_stale(s, [source.url])
                     report.changed.append(source.url)
                 row.last_checked_at, row.status = today(), "ok"
         except Exception as error:

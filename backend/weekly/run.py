@@ -60,8 +60,7 @@ def _confusion(run: models.Run) -> Confusion | None:
 
 
 def step_refresh(s, run, llm, index):
-    report = refresh_all()
-    canonical.mark_stale(s, report.changed)
+    report = refresh_all()  # also marks explainers of changed pages stale
     _keep(run, failed_sources=report.failed)
 
 
