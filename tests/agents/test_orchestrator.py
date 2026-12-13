@@ -58,3 +58,22 @@ def test_a_scheme_that_contradicts_the_named_fund_type_becomes_none(text):
 
 def test_named_fund_type_that_matches_is_kept():
     assert classify(scrub("midcap exit load?"), model_says()).scheme_id == "hdfc_mid_cap"
+
+
+@pytest.mark.parametrize("text", [
+    "What is the exit load on SBI Small Cap Fund?",
+    "expense ratio of Axis Midcap",
+    "Nippon India small cap exit load",
+    "What is the minimum SIP for Parag Parikh Flexi Cap?",
+])
+def test_another_fund_house_never_gets_an_hdfc_scheme(text):
+    scheme = "hdfc_mid_cap" if "mid" in text.lower() else "hdfc_small_cap"
+    assert classify(scrub(text), model_says(scheme=scheme)).scheme_id is None
+
+
+@pytest.mark.parametrize("text", [
+    "I pay from my SBI account, what is the exit load on the mid cap fund?",
+    "I moved from Axis to HDFC Mid Cap, what is its exit load?",
+])
+def test_a_bank_name_or_a_named_hdfc_fund_keeps_the_scheme(text):
+    assert classify(scrub(text), model_says()).scheme_id == "hdfc_mid_cap"

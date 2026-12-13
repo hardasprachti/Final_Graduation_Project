@@ -25,11 +25,23 @@ _FUND_TYPES = [
     )
 ]
 
+# Another company's fund in the same category must never be answered with an HDFC figure.
+# A bank of the same name ("my SBI account") is not a fund.
+_OTHER_FUND_HOUSE = re.compile(
+    r"\b(?:sbi|icici|axis|kotak|nippon|mirae|aditya birla|uti|dsp|tata|franklin|quant|parag parikh|ppfas"
+    r"|motilal|canara|invesco|sundaram|edelweiss|bandhan|baroda|pgim|hsbc|union|mahindra|lic|navi"
+    r"|whiteoak|360 one|samco|helios|quantum|shriram|zerodha|jm financial|bajaj finserv)\b"
+    r"(?!\s+(?:bank|account|upi|net[\s-]?banking))",
+    re.I,
+)
+
 
 def _checked_scheme(text: str, scheme_id: str | None) -> str | None:
-    """Drop a scheme that is not allowlisted or contradicts the fund type the investor named."""
+    """Drop a scheme that is not allowlisted or contradicts the fund the investor named."""
     name = scheme_names().get(scheme_id or "")
     if name is None:
+        return None
+    if _OTHER_FUND_HOUSE.search(text) and not re.search(r"\bhdfc\b", text, re.I):
         return None
     named = [pattern for pattern in _FUND_TYPES if pattern.search(text)]
     if named and not any(pattern.search(name) for pattern in named):
