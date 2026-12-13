@@ -1,0 +1,21 @@
+# The allowlist. Only these exact URLs are ever fetched or cited.
+# Allowed publishers: the HDFC AMC, AMFI, SEBI, and the Groww scheme URLs you were given.
+#
+# TODO (owner): add the five HDFC scheme pages and the Milestone 1 AMC/AMFI/SEBI pages,
+# including KYC. Until then, scheme and KYC questions answer "not covered".
+# Check each site's terms allow this use, then run: python scripts/fetch_check.py
+#
+#   - url: <exact page URL, after any redirect>
+#     title: HDFC <Name> Fund          # shown to investors in "I searched: ..."
+#     publisher: Groww
+#     scheme_id: hdfc_<name>           # same id for every page about that scheme; null if general
+#     kind: html                       # or pdf
+
+educational_url: https://investor.sebi.gov.in/
+
+sources:
+  - url: https://investor.sebi.gov.in/
+    title: SEBI Investor Education
+    publisher: SEBI
+    scheme_id: null
+    kind: html

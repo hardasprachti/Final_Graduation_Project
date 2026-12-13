@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     app_password: SecretStr = SecretStr("")
     session_secret: SecretStr = SecretStr("")
     cron_token: SecretStr = SecretStr("")
+    sources_config: Path = CONFIG_DIR / "sources.yaml"
 
 
 class Limits(BaseModel):

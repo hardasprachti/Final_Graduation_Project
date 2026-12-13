@@ -1,0 +1,23 @@
+# Made-up pages for tests. Not real sources.
+educational_url: https://investor.sebi.gov.in/
+sources:
+  - url: https://amc.example.org/hdfc-mid-cap
+    title: HDFC Mid Cap Fund
+    publisher: HDFC AMC
+    scheme_id: hdfc_mid_cap
+    kind: html
+  - url: https://amc.example.org/hdfc-small-cap
+    title: HDFC Small Cap Fund
+    publisher: HDFC AMC
+    scheme_id: hdfc_small_cap
+    kind: html
+  - url: https://amfi.example.org/kyc
+    title: AMFI KYC guide
+    publisher: AMFI
+    scheme_id: null
+    kind: html
+  - url: https://investor.sebi.gov.in/
+    title: SEBI Investor Education
+    publisher: SEBI
+    scheme_id: null
+    kind: html

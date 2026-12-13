@@ -1,0 +1,96 @@
+from pathlib import Path
+
+import httpx
+import pytest
+import respx
+
+from backend.settings import CONFIG_DIR
+from backend.sources.allowlist import Source, educational_url, is_allowed, load_allowlist
+from backend.sources.chunk import chunk
+from backend.sources.fetch import NotAllowed, fetch
+from backend.sources.parse import Section, parse, strip_performance
+
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
+MID = "https://amc.example.org/hdfc-mid-cap"
+
+
+@pytest.fixture(autouse=True)
+def _sources(test_sources):
+    pass
+
+
+def mid_source():
+    return next(s for s in load_allowlist(FIXTURES / "sources.yaml") if s.url == MID)
+
+
+def sections():
+    return parse(mid_source(), (FIXTURES / "mid_cap.html").read_bytes())
+
+
+def test_shipped_config_loads_and_lists_the_educational_page():
+    sources = load_allowlist(CONFIG_DIR / "sources.yaml")
+    assert "https://investor.sebi.gov.in/" in [s.url for s in sources]
+    assert educational_url(CONFIG_DIR / "sources.yaml") == "https://investor.sebi.gov.in/"
+
+
+def test_is_allowed_is_an_exact_match():
+    assert is_allowed(MID)
+    assert not is_allowed("https://amc.example.org/other")
+    assert not is_allowed(MID + "?x=1")
+
+
+@respx.mock
+def test_fetch_returns_bytes():
+    respx.get(MID).mock(return_value=httpx.Response(200, content=b"page"))
+    assert fetch(mid_source()) == b"page"
+
+
+def test_fetch_refuses_an_unlisted_url():
+    source = Source("https://blog.example.com/x", "t", "p", None, "html")
+    with pytest.raises(NotAllowed):
+        fetch(source)
+
+
+@respx.mock
+def test_fetch_refuses_a_redirect_off_the_allowlist():
+    respx.get(MID).mock(return_value=httpx.Response(302, headers={"location": "https://blog.example.com/x"}))
+    blog = respx.get("https://blog.example.com/x").mock(return_value=httpx.Response(200))
+    with pytest.raises(NotAllowed):
+        fetch(mid_source())
+    assert not blog.called
+
+
+@respx.mock
+def test_fetch_raises_on_http_error():
+    respx.get(MID).mock(return_value=httpx.Response(500))
+    with pytest.raises(httpx.HTTPStatusError):
+        fetch(mid_source())
+
+
+def test_parse_keeps_headings_and_drops_page_chrome():
+    parsed = sections()
+    text = " ".join(s.text for s in parsed)
+    assert any(s.heading.endswith("Exit load") and "1% if units" in s.text for s in parsed)
+    assert "ignore me" not in text and "Home" not in text and "Copyright" not in text
+
+
+def test_strip_performance():
+    kept = strip_performance(sections())
+    text = " ".join(f"{s.heading} {s.text}" for s in kept)
+    for gone in ("18.2%", "21.4%", "24%", "30.1", "Monthly figures", "Chart of growth", "Other fund A"):
+        assert gone not in text
+    for stays in ("expense ratio of the direct plan is 0.75%", "NIFTY Midcap 150", "₹100", "Exit load of 1%"):
+        assert stays in text
+
+
+def test_rows_of_percentages_are_removed():
+    out = strip_performance([Section("Scheme", "Expense ratio 0.75%\nFund 12.1% 14.3% 16.9%")])
+    assert out[0].text == "Expense ratio 0.75%"
+
+
+def test_chunks_are_bounded_and_keep_their_heading():
+    long = Section("Long", "\n".join(["word " * 60] * 10) + "\n" + "x" * 3000)
+    chunks = chunk([long, Section("Short", "tiny")])
+    assert all(len(c.text) <= 1200 for c in chunks)
+    assert {c.heading for c in chunks} == {"Long", "Short"}
+    assert sum(c.text.count("word") for c in chunks) == 600

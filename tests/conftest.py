@@ -53,3 +53,15 @@ def committed_db(engine):
     with engine.begin() as conn:
         names = ", ".join(t.name for t in Base.metadata.sorted_tables)
         conn.execute(text(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))
+
+
+FIXTURES = __import__("pathlib").Path(__file__).parent / "fixtures"
+
+
+@pytest.fixture
+def test_sources(monkeypatch):
+    """Point the allowlist at the made-up fixture sources."""
+    from backend.settings import get_settings
+
+    monkeypatch.setattr(get_settings(), "sources_config", FIXTURES / "sources.yaml")
+    return FIXTURES / "sources.yaml"
