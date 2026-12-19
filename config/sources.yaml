@@ -62,3 +62,8 @@ sources:
     fund_house: HDFC
     scheme_id: hdfc_focused
     kind: html
+  - url: https://www.sebi.gov.in/sebi_data/faqfiles/may-2024/1715694256793.pdf
+    title: SEBI KYC FAQs (May 2024)
+    publisher: SEBI
+    scheme_id: null
+    kind: pdf
