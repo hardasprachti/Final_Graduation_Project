@@ -20,6 +20,9 @@ from tests.conftest import mock_pages
 
 MID = "https://amc.example.org/hdfc-mid-cap"
 WEEK = "2026-W50"
+# A fixed moment inside WEEK: a finished week only counts questions up to its end,
+# so using the real clock here would make this test fail once WEEK is in the past.
+IN_WEEK = dt.datetime(2026, 12, 10, 12, 0, tzinfo=dt.UTC)
 CSV = (
     b"content,score,at\nKYC is pending,1,2026-12-08\nExit load surprised me,2,2026-12-09\n"
     b"KYC rejected twice,1,2026-12-10\n"
@@ -80,7 +83,7 @@ def test_full_run_reaches_the_gate(corpus, db):
         c = Classification(
             intent="factual_fund", scheme_id="hdfc_mid_cap", fact_type="exit_load", confidence=1
         )
-        repeat.record(db, question.id, c, question.safe_text, dt.datetime.now(dt.UTC))
+        repeat.record(db, question.id, c, question.safe_text, IN_WEEK)
     run = get_run(db, run_weekly(WEEK, model(corpus, db), corpus))
     assert (run.status, run.version) == ("completed", 1), run.error
     assert run.steps == {name: "done" for name in STEPS}
