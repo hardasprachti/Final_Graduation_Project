@@ -23,6 +23,8 @@ class Plan(BaseModel):
 class Assessment(BaseModel):
     sufficient: bool
     missing: str
+    # The passages answer part of the question (e.g. say a step is required, not how to do it).
+    partial: bool = False
 
 
 class Claim(BaseModel):
@@ -41,13 +43,14 @@ class RagResult:
     searched: list[str]  # document titles
     answered_from: str  # "search" or "explainer:<id>"
     rounds: int
+    partial: bool = False  # only part of the question is answered; the reply says so
 
 
 def passage(chunk_id: int, body: SafeText) -> SafeText:
     return tagged("passage", body, chunk_id=chunk_id)
 
 
-def _chunk_passage(chunk: Chunk) -> SafeText:
+def chunk_passage(chunk: Chunk) -> SafeText:
     heading = scrub(f"{chunk.title} - {chunk.section}").text
     return passage(chunk.id, join([heading, chunk.text]))
 
@@ -102,6 +105,7 @@ def answer(
     found: dict[int, Chunk] = {}
     searched: list[str] = []
     missing = ""
+    last = None  # the final round's assessment and passages, for a partial answer
     rounds = get_limits().rag_max_rounds
     for round_number in range(1, rounds + 1):
         hint = [tagged("missing", scrub(missing).text)] if missing else []
@@ -117,10 +121,15 @@ def answer(
             missing = "no passages were found"
             continue
         newest = list(found.values())[-MAX_PASSAGES:]
-        passages = [_chunk_passage(chunk) for chunk in newest]
+        passages = [chunk_passage(chunk) for chunk in newest]
         assessment = _sufficient(llm, question, passages)
         if assessment.sufficient:
             claims = _compose(llm, question, passages, {chunk.id for chunk in newest}, feedback)
             return RagResult(bool(claims), claims, searched, "search", round_number)
         missing = assessment.missing
+        last = (assessment, newest, passages)
+    if last and last[0].partial:
+        claims = _compose(llm, question, last[2], {chunk.id for chunk in last[1]}, feedback)
+        if claims:
+            return RagResult(True, claims, searched, "search", rounds, partial=True)
     return RagResult(False, [], searched, "search", rounds)

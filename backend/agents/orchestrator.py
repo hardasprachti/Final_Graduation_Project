@@ -58,6 +58,23 @@ def _checked_scheme(text: str, scheme_id: str | None) -> str | None:
     return scheme_id
 
 
+def _names_unsupported_fund(text: str) -> bool:
+    """The question names a fund house we carry nothing for, or a kind of fund none of its schemes is."""
+    houses = scheme_houses()
+    supported = set(houses.values())
+    named_supported = {house for house in supported if fund_houses.named(house).search(text)}
+    other_named = any(m.group().lower() not in supported for m in fund_houses.KNOWN.finditer(text))
+    if other_named and not named_supported:
+        return True
+    named_types = [pattern for pattern in _FUND_TYPES if pattern.search(text)]
+    if not named_supported or not named_types:
+        return False
+    return not any(
+        houses[sid] in named_supported and any(pattern.search(title) for pattern in named_types)
+        for sid, title in scheme_names().items()
+    )
+
+
 def classify(q: ScrubResult, llm: LLMClient) -> Classification:
     if is_pii_only(q):
         return Classification(
@@ -74,4 +91,6 @@ def classify(q: ScrubResult, llm: LLMClient) -> Classification:
     if verdict != ScopeVerdict.ALLOW:
         result.intent = Intent(verdict.value)
     result.scheme_id = _checked_scheme(q.text, result.scheme_id)
+    if result.intent == Intent.factual_fund and result.scheme_id is None and _names_unsupported_fund(q.text):
+        result.intent = Intent.out_of_scope  # "not covered", naming what was searched; not "which fund?"
     return result

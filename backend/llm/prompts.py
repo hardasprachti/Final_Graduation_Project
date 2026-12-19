@@ -23,7 +23,11 @@ PLAN = _system(
     "Write one to three short search queries to find official passages that answer the question. "
     "If <missing> is present, target what it says is missing."
 )
-ASSESS = _system("Decide whether the passages alone fully answer the question. If not, say what is missing.")
+ASSESS = _system(
+    "Decide whether the passages alone fully answer the question. If not, say what is missing. Set partial "
+    "to true only when the passages directly answer part of what was asked (for example, they state that "
+    "something is required but not how to do it); set it to false when they are only loosely related."
+)
 COMPOSE = _system(
     "Answer the question using only the passages. Return at most three claims, each one short sentence "
     "with the chunk_id of the single passage that supports it. Copy figures exactly. Prefer claims from one "

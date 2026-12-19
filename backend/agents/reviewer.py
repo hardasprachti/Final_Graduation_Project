@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from backend.agents.draft import Draft
-from backend.agents.rag import Claim, passage
+from backend.agents.rag import Claim, chunk_passage
 from backend.llm import prompts
 from backend.llm.client import LLMClient
 from backend.safety.pii import join, scrub, tagged
@@ -64,7 +64,7 @@ def review(d: Draft, claims: list[Claim], index: Index, llm: LLMClient) -> Verdi
     for claim in claims:
         chunk = index.get(claim.chunk_id)
         evidence.append(tagged("claim", scrub(claim.text).text, chunk_id=claim.chunk_id))
-        evidence.append(passage(claim.chunk_id, chunk.text))
+        evidence.append(chunk_passage(chunk))
     return llm.complete(
         task="review",
         system=prompts.REVIEW,

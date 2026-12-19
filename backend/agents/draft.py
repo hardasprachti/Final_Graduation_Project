@@ -29,6 +29,7 @@ FLAG_ADVICE = "Flagged: User asked for advice"
 FLAG_PII = "Flagged: PII redacted"
 FLAG_LOW_CONFIDENCE = "Flagged: Low confidence"
 FLAG_REVIEWER = "Flagged: Reviewer concern"
+FLAG_PARTIAL = "Flagged: Partial answer"
 
 REFUSED = frozenset({Intent.advice, Intent.comparison, Intent.returns})
 
@@ -68,6 +69,7 @@ def _routing_note(c: Classification, rag: RagResult | None) -> dict:
         "answered_from": rag.answered_from if rag else "template",
         "rounds": rag.rounds if rag else 0,
         "searched": rag.searched if rag else [],
+        "partial": bool(rag and rag.partial),
     }
 
 
@@ -115,7 +117,10 @@ def assemble(q: ScrubResult, c: Classification, rag: RagResult | None, index: In
     source = resolved[0][1]
     kept = [claim for claim, chunk in resolved if chunk.source_url == source.source_url]
     sentences = [_sentence(claim.text) for claim in kept]
-    if len(kept) < len(resolved):
+    partial = bool(rag and rag.partial)
+    if partial:
+        flags = [*flags, FLAG_PARTIAL]
+    if len(kept) < len(resolved) or partial:
         kept = kept[: get_limits().reply_max_sentences - 1]
         sentences = sentences[: len(kept)] + [REST_NOT_COVERED]
     return Draft(
