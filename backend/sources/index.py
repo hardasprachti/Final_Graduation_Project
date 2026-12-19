@@ -31,8 +31,12 @@ def _chunk(row: ChunkRow, source: SourceRow) -> Chunk:
     )
 
 
+# On real scheme pages the figure asked about can rank 10th-12th behind general definitions.
+RESULTS = 12
+
+
 class Index:
-    def search(self, query: SafeText, scheme_id: str | None, k: int = 8) -> list[Chunk]:
+    def search(self, query: SafeText, scheme_id: str | None, k: int = RESULTS) -> list[Chunk]:
         """Scheme chunks plus general pages. Without a scheme, general pages only."""
         if not isinstance(query, SafeText):
             raise TypeError("search queries must be SafeText")

@@ -1,5 +1,5 @@
 # The allowlist. Only these exact URLs are ever fetched or cited.
-# Allowed publishers: the fund houses' AMCs (HDFC, Motilal Oswal), AMFI, SEBI, and the Groww scheme URLs you were given.
+# Allowed publishers: HDFC, AMFI, SEBI, and the Groww scheme URLs you were given.
 #
 # TODO (owner): add the five HDFC scheme pages and the Milestone 1 AMC/AMFI/SEBI pages,
 # including KYC. Until then, scheme and KYC questions answer "not covered".
@@ -20,11 +20,6 @@ sources:
   - url: https://investor.sebi.gov.in/
     title: SEBI Investor Education
     publisher: SEBI
-    scheme_id: null
-    kind: html
-  - url: https://www.motilaloswalmf.com/
-    title: Motilal Oswal Mutual Fund (AMC home)
-    publisher: Motilal Oswal AMC
     scheme_id: null
     kind: html
   - url: https://www.amfiindia.com/member/9

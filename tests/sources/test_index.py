@@ -133,3 +133,17 @@ def test_explainers_of_a_page_taken_off_the_allowlist_are_stale(corpus, db, tmp_
     monkeypatch.setattr(settings, "sources_config", trimmed)
     _refresh()
     assert _status(db, identifier) == "stale"
+
+
+def test_a_long_scheme_page_returns_up_to_twelve_chunks(corpus):
+    # On real scheme pages the chunk holding the expense ratio figure ranked 10th to 12th, behind
+    # general definitions, so a window of 8 hid it.
+    sections = "".join(
+        f"<h2>Topic {n}</h2><p>HDFC Mid Cap Fund detail {n}: expense ratio and exit load notes.</p>"
+        for n in range(15)
+    )
+    html = f"<html><body><main><h1>HDFC Mid Cap Fund</h1>{sections}</main></body></html>"
+    page = httpx.Response(200, content=html)
+    assert _refresh({MID: page}).failed == []
+    results = corpus.search(q("What is the expense ratio of HDFC Mid Cap Fund?"), "hdfc_mid_cap")
+    assert len(results) == 12
