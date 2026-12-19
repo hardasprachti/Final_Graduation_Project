@@ -94,3 +94,16 @@ def test_chunks_are_bounded_and_keep_their_heading():
     assert all(len(c.text) <= 1200 for c in chunks)
     assert {c.heading for c in chunks} == {"Long", "Short"}
     assert sum(c.text.count("word") for c in chunks) == 600
+
+
+def test_a_return_split_over_separate_lines_is_removed():
+    # As laid out in a scheme page header: each figure and its label on its own line.
+    header = (
+        "Fund\n+13.36 %\n3Y annualised\n+0.65 %\n1D\nNAV: 18 Dec '26\n₹235.82\n"
+        "Min. for SIP\n₹100\nExpense ratio\n0.73 %"
+    )
+    text = " ".join(s.text for s in strip_performance([Section("", header)]))
+    for gone in ("13.36", "0.65", "annualised", "1D"):
+        assert gone not in text
+    for stays in ("₹235.82", "₹100", "0.73 %"):
+        assert stays in text

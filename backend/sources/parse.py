@@ -118,6 +118,22 @@ def _is_performance_line(line: str) -> bool:
     return percents >= 3 or (percents >= 1 and bool(_RETURN_WORD.search(_TAX.sub(" ", line))))
 
 
+_LONE_PERCENT = re.compile(r"^[+-]?\d+(?:\.\d+)?\s*%$")
+_RETURN_LABEL = re.compile(r"^(?:\d+\s*[ym]\s+)?annuali[sz]ed$|^1\s*d$", re.I)
+
+
+def _drop_split_returns(lines: list[str]) -> list[str]:
+    """Some pages put a return and its label ("+13.4 %", "3Y annualised") on separate lines."""
+    kept: list[str] = []
+    for line in lines:
+        if _RETURN_LABEL.match(line.strip()):
+            if kept and _LONE_PERCENT.match(kept[-1].strip()):
+                kept.pop()
+            continue
+        kept.append(line)
+    return kept
+
+
 def _is_return_table(text: str) -> bool:
     if "|" not in text:
         return False
@@ -131,7 +147,8 @@ def strip_performance(sections: list[Section]) -> list[Section]:
     for section in sections:
         if _PERFORMANCE_HEADING.search(_TAX.sub(" ", section.heading)) or _is_return_table(section.text):
             continue
-        text = "\n".join(line for line in section.text.split("\n") if not _is_performance_line(line))
+        lines = _drop_split_returns(section.text.split("\n"))
+        text = "\n".join(line for line in lines if not _is_performance_line(line))
         if text:
             kept.append(Section(section.heading, text))
     return kept

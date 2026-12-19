@@ -37,3 +37,33 @@ sources:
     publisher: SEBI
     scheme_id: null
     kind: html
+  - url: https://groww.in/mutual-funds/hdfc-large-cap-fund-direct-growth
+    title: HDFC Large Cap Fund (Direct Plan, Growth)
+    publisher: Groww
+    fund_house: HDFC
+    scheme_id: hdfc_large_cap
+    kind: html
+  - url: https://groww.in/mutual-funds/hdfc-mid-cap-fund-direct-growth
+    title: HDFC Mid Cap Fund (Direct Plan, Growth)
+    publisher: Groww
+    fund_house: HDFC
+    scheme_id: hdfc_mid_cap
+    kind: html
+  - url: https://groww.in/mutual-funds/hdfc-small-cap-fund-direct-growth
+    title: HDFC Small Cap Fund (Direct Plan, Growth)
+    publisher: Groww
+    fund_house: HDFC
+    scheme_id: hdfc_small_cap
+    kind: html
+  - url: https://groww.in/mutual-funds/hdfc-multi-cap-fund-direct-growth
+    title: HDFC Multi Cap Fund (Direct Plan, Growth)
+    publisher: Groww
+    fund_house: HDFC
+    scheme_id: hdfc_multi_cap
+    kind: html
+  - url: https://groww.in/mutual-funds/hdfc-focused-fund-direct-growth
+    title: HDFC Focused Fund (Direct Plan, Growth)
+    publisher: Groww
+    fund_house: HDFC
+    scheme_id: hdfc_focused
+    kind: html
