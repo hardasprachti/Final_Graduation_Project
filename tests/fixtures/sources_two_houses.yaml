@@ -1,0 +1,24 @@
+# Made-up pages for tests with two fund houses. Not real sources.
+educational_url: https://investor.sebi.gov.in/
+sources:
+  - url: https://amc.example.org/hdfc-mid-cap
+    title: HDFC Mid Cap Fund
+    publisher: HDFC AMC
+    scheme_id: hdfc_mid_cap
+    kind: html
+  - url: https://amc.example.org/hdfc-small-cap
+    title: HDFC Small Cap Fund
+    publisher: HDFC AMC
+    scheme_id: hdfc_small_cap
+    kind: html
+  - url: https://groww.example.org/motilal-oswal-midcap
+    title: Motilal Oswal Midcap Fund
+    publisher: Groww
+    fund_house: Motilal Oswal
+    scheme_id: motilal_midcap
+    kind: html
+  - url: https://investor.sebi.gov.in/
+    title: SEBI Investor Education
+    publisher: SEBI
+    scheme_id: null
+    kind: html

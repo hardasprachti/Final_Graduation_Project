@@ -22,7 +22,7 @@ NOT_COVERED = (
     "I couldn't find this in our official sources. I searched: {titles}. "
     "Please check the official page below."
 )
-NO_FUND = "Please tell me which HDFC scheme you mean, as details differ between funds."
+NO_FUND = "Please tell me which fund you mean, including its fund house, as details differ between funds."
 REST_NOT_COVERED = "The rest of your question is not covered here."
 
 FLAG_ADVICE = "Flagged: User asked for advice"

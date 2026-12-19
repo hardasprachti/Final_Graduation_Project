@@ -2,6 +2,8 @@
 
 import re
 
+from backend.safety.fund_houses import ALTERNATION
+
 _BANNED = [
     r"\byou (?:should|must|ought to|may want to|could consider) "
     r"(?:\w+ )?(?:invest|buy|sell|redeem|switch|hold|allocate)\w*",
@@ -16,7 +18,7 @@ _BANNED = [
     r"\b(?:higher|lower|better|superior) returns?\b",
     r"\breturns? of \d",
     r"\bbeat(?:s|en)? the (?:market|benchmark|index)\b",
-    r"\brecommend\w* (?:hdfc|this|the)\b",
+    rf"\brecommend\w* (?:{ALTERNATION}|this|the)\b",
 ]
 _BANNED_RE = [re.compile(p, re.I) for p in _BANNED]
 

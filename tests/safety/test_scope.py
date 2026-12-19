@@ -26,3 +26,12 @@ def s(text):
 ])
 def test_check_request(text, verdict):
     assert check_request(s(text)) == verdict
+
+
+@pytest.mark.parametrize("text", [
+    "Compare Motilal Oswal and Axis",
+    "Compare HDFC and Motilal Oswal",
+    "compare Motilal Oswal midcap and HDFC mid cap",
+])
+def test_comparing_fund_houses_is_refused(text):
+    assert check_request(s(text)) == ScopeVerdict.COMPARISON

@@ -4,9 +4,10 @@ import re
 
 from backend.llm import prompts
 from backend.llm.client import LLMClient
+from backend.safety import fund_houses
 from backend.safety.pii import ScrubResult, is_pii_only, join, tagged
 from backend.safety.scope import ScopeVerdict, check_request
-from backend.sources.allowlist import scheme_catalog, scheme_names
+from backend.sources.allowlist import scheme_catalog, scheme_houses, scheme_names
 from backend.types import Classification, FactType, Intent
 
 _FUND_TYPES = [
@@ -25,27 +26,35 @@ _FUND_TYPES = [
     )
 ]
 
-# Another company's fund in the same category must never be answered with an HDFC figure.
-# A bank of the same name ("my SBI account") is not a fund.
-_OTHER_FUND_HOUSE = re.compile(
-    r"\b(?:sbi|icici|axis|kotak|nippon|mirae|aditya birla|uti|dsp|tata|franklin|quant|parag parikh|ppfas"
-    r"|motilal|canara|invesco|sundaram|edelweiss|bandhan|baroda|pgim|hsbc|union|mahindra|lic|navi"
-    r"|whiteoak|360 one|samco|helios|quantum|shriram|zerodha|jm financial|bajaj finserv)\b"
-    r"(?!\s+(?:bank|account|upi|net[\s-]?banking))",
-    re.I,
-)
-
-
 def _checked_scheme(text: str, scheme_id: str | None) -> str | None:
-    """Drop a scheme that is not allowlisted or contradicts the fund the investor named."""
-    name = scheme_names().get(scheme_id or "")
+    """Keep a scheme only if it is allowlisted and is the very fund the investor named.
+
+    A fund of another house must never be answered with this scheme's figures. When the question
+    names no house and several houses offer that kind of fund, it is ambiguous, so the investor
+    is asked which fund they mean.
+    """
+    names = scheme_names()
+    name = names.get(scheme_id or "")
     if name is None:
         return None
-    if _OTHER_FUND_HOUSE.search(text) and not re.search(r"\bhdfc\b", text, re.I):
+    houses = scheme_houses()
+    own = houses[scheme_id]
+    supported = set(houses.values())
+    named_supported = {house for house in supported if fund_houses.named(house).search(text)}
+    named_other = any(m.group().lower() not in supported for m in fund_houses.KNOWN.finditer(text))
+    if own not in named_supported and (named_supported or named_other):
         return None
-    named = [pattern for pattern in _FUND_TYPES if pattern.search(text)]
-    if named and not any(pattern.search(name) for pattern in named):
+    named_types = [pattern for pattern in _FUND_TYPES if pattern.search(text)]
+    if named_types and not any(pattern.search(name) for pattern in named_types):
         return None
+    if not named_supported and named_types:
+        offered_by = {
+            houses[sid]
+            for sid, title in names.items()
+            if any(pattern.search(title) for pattern in named_types)
+        }
+        if len(offered_by) > 1:
+            return None
     return scheme_id
 
 

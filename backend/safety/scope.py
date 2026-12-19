@@ -3,6 +3,7 @@
 import re
 from enum import StrEnum
 
+from backend.safety.fund_houses import ALTERNATION
 from backend.safety.pii import SafeText
 
 
@@ -17,7 +18,7 @@ def _rules(*patterns: str) -> re.Pattern[str]:
     return re.compile("|".join(patterns), re.I)
 
 
-_FUND = r"(?:fund|scheme|large[\s-]?cap|mid[\s-]?cap|small[\s-]?cap|flexi[\s-]?cap|elss|hdfc)"
+_FUND = rf"(?:fund|scheme|large[\s-]?cap|mid[\s-]?cap|small[\s-]?cap|flexi[\s-]?cap|elss|{ALTERNATION})"
 
 _COMPARISON = _rules(
     r"\bwhich\b[^?]*\b(?:better|best|safer|safest|higher|lower|top)\b",

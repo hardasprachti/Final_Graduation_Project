@@ -135,7 +135,8 @@ def test_advice_is_refused_with_the_educational_link(corpus, db):
 def test_no_fund_named_asks_which_fund(corpus, db):
     llm = FakeLLM({"classify": classification(scheme=None, fact="expense_ratio", confidence=0.3)})
     draft = latest_draft(db, handle_question("what is the expense ratio?", llm, corpus))
-    assert draft.body.startswith("Please tell me which HDFC scheme")
+    assert draft.body.startswith("Please tell me which fund you mean")
+    assert "HDFC" not in draft.body
     assert draft.citation_url == EDUCATIONAL and "Flagged: Low confidence" in draft.flags
     assert "0.75" not in draft.body
 

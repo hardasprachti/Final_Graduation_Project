@@ -1,5 +1,5 @@
 # The allowlist. Only these exact URLs are ever fetched or cited.
-# Allowed publishers: the HDFC AMC, AMFI, SEBI, and the Groww scheme URLs you were given.
+# Allowed publishers: the fund houses' AMCs (HDFC, Motilal Oswal), AMFI, SEBI, and the Groww scheme URLs you were given.
 #
 # TODO (owner): add the five HDFC scheme pages and the Milestone 1 AMC/AMFI/SEBI pages,
 # including KYC. Until then, scheme and KYC questions answer "not covered".
@@ -9,6 +9,9 @@
 #     title: HDFC <Name> Fund          # shown to investors in "I searched: ..."
 #     publisher: Groww
 #     scheme_id: hdfc_<name>           # same id for every page about that scheme; null if general
+#     fund_house: HDFC                 # optional; the house a question would name. Default: first word of title
+#   Several fund houses can be listed. A question is only answered with the fund it names, and one that
+#   names no house, where several houses offer that fund type, is asked which fund is meant.
 #     kind: html                       # or pdf
 
 educational_url: https://investor.sebi.gov.in/
@@ -16,6 +19,21 @@ educational_url: https://investor.sebi.gov.in/
 sources:
   - url: https://investor.sebi.gov.in/
     title: SEBI Investor Education
+    publisher: SEBI
+    scheme_id: null
+    kind: html
+  - url: https://www.motilaloswalmf.com/
+    title: Motilal Oswal Mutual Fund (AMC home)
+    publisher: Motilal Oswal AMC
+    scheme_id: null
+    kind: html
+  - url: https://www.amfiindia.com/member/9
+    title: AMFI member page
+    publisher: AMFI
+    scheme_id: null
+    kind: html
+  - url: https://www.sebi.gov.in/
+    title: SEBI home
     publisher: SEBI
     scheme_id: null
     kind: html

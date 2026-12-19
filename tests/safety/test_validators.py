@@ -34,3 +34,11 @@ def test_count_sentences():
 
 def test_count_words():
     assert count_words("Top 3 themes: KYC - onboarding (12 reviews).") == 7
+
+
+@pytest.mark.parametrize("text", [
+    "Recommending Motilal Oswal Midcap to everyone.",
+    "I would recommend HDFC here.",
+])
+def test_recommending_any_fund_house_is_banned(text):
+    assert find_banned_phrases(text)

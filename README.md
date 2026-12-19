@@ -11,7 +11,7 @@ Design: [docs/architecture.md](docs/architecture.md). Problem: [docs/problem_sta
 
 ## Before it can answer real questions
 
-[config/sources.yaml](config/sources.yaml) is the list of pages the app may quote. It currently holds only the SEBI investor education page. Add the five HDFC scheme pages and the AMC, AMFI, SEBI and KYC pages, check that each site's terms allow this use, then run:
+[config/sources.yaml](config/sources.yaml) is the list of pages the app may quote. It currently holds only the SEBI investor education page. Add the HDFC and Motilal Oswal scheme pages (more fund houses can be added the same way, optionally with a `fund_house:` name) and the AMC, AMFI, SEBI and KYC pages, check that each site's terms allow this use, then run:
 
 ```powershell
 python scripts/fetch_check.py        # is the text we need on each page?

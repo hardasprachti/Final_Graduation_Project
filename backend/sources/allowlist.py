@@ -15,6 +15,7 @@ class Source:
     publisher: str
     scheme_id: str | None
     kind: Literal["html", "pdf"]
+    fund_house: str | None = None  # e.g. "Motilal Oswal"; else the first word of the title
 
 
 def _read(path: Path | None) -> dict:
@@ -48,6 +49,15 @@ def scheme_names() -> dict[str, str]:
         if source.scheme_id:
             names.setdefault(source.scheme_id, source.title)
     return names
+
+
+def scheme_houses() -> dict[str, str]:
+    """scheme_id -> the fund house's first word, lower case (the word a question would use)."""
+    houses: dict[str, str] = {}
+    for source in load_allowlist():
+        if source.scheme_id:
+            houses.setdefault(source.scheme_id, (source.fund_house or source.title).split()[0].lower())
+    return houses
 
 
 def scheme_catalog() -> SafeText:
