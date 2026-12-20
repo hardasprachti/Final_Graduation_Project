@@ -18,6 +18,7 @@ from backend.settings import get_settings
 BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 THINKING = {"low": "LOW", "medium": "MEDIUM"}
 RETRIES = 3
+MAX_PAUSE = 90.0
 RETRYABLE = {429, 500, 502, 503, 504}
 REFUSED = {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION"}
 
@@ -92,10 +93,19 @@ class GeminiClient:
 
     @staticmethod
     def _pause(response: httpx.Response, attempt: int) -> float:
+        """How long to wait: what the server asked for (header, or the body's retry delay), else back off."""
         try:
-            return float(response.headers["retry-after"])
+            return min(float(response.headers["retry-after"]), MAX_PAUSE)
         except (KeyError, ValueError):
-            return float(2 ** (attempt + 1))
+            pass
+        try:
+            for detail in response.json()["error"]["details"]:
+                delay = str(detail.get("retryDelay", ""))
+                if delay.endswith("s") and delay[:-1].replace(".", "", 1).isdigit():
+                    return min(float(delay[:-1]) + 1, MAX_PAUSE)
+        except (ValueError, KeyError, TypeError):
+            pass
+        return float(2 ** (attempt + 1))
 
     def complete(
         self, *, task: str, system: str, prompt: SafeText, schema: type[T], effort: Effort

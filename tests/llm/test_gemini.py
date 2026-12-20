@@ -134,6 +134,29 @@ def test_a_rate_limit_is_retried_after_waiting():
     assert len(sent) == 2 and pauses == [7.0]
 
 
+def per_minute_limit(delay="35s"):
+    details = [
+        {
+            "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+            "violations": [{"quotaId": "GenerateRequestsPerMinutePerProjectPerModel-FreeTier"}],
+        },
+        {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": delay},
+    ]
+    return httpx.Response(429, json={"error": {"message": "quota", "details": details}})
+
+
+def test_a_per_minute_limit_waits_as_long_as_google_says():
+    client, sent, pauses = client_for(per_minute_limit("35s"), reply())
+    assert call(client).number == 1
+    assert len(sent) == 2 and pauses == [36.0]
+
+
+def test_an_absurdly_long_wait_is_capped():
+    client, _, pauses = client_for(per_minute_limit("900s"), reply())
+    call(client)
+    assert pauses == [90.0]
+
+
 def test_a_server_error_is_retried_with_a_growing_pause():
     down = httpx.Response(503, json={"error": {"message": "overloaded"}})
     client, sent, pauses = client_for(down, down, reply())
