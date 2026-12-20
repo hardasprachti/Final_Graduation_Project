@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 import yaml
 from pydantic import BaseModel, SecretStr
@@ -12,8 +13,11 @@ CONFIG_DIR = ROOT / "config"
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
 
+    llm_provider: Literal["anthropic", "gemini"] = "anthropic"
     anthropic_api_key: SecretStr | None = None
     llm_model: str = "claude-opus-5-5"
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = "gemini-3.6-flash"
     database_url: str = "postgresql+psycopg://groww:groww@localhost:5432/groww"
     google_client_id: str = ""
     google_client_secret: SecretStr = SecretStr("")
@@ -25,6 +29,10 @@ class Settings(BaseSettings):
     cron_token: SecretStr = SecretStr("")
     trust_proxy: bool = False  # set only where a proxy appends x-forwarded-for
     sources_config: Path = CONFIG_DIR / "sources.yaml"
+
+    @property
+    def active_model(self) -> str:
+        return self.gemini_model if self.llm_provider == "gemini" else self.llm_model
 
 
 class Limits(BaseModel):
