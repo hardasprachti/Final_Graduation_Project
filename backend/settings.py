@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     anthropic_api_key: SecretStr | None = None
     llm_model: str = "claude-opus-5-5"
     gemini_api_key: SecretStr | None = None
-    gemini_model: str = "gemini-3.8-flash"
+    gemini_model: str = "gemini-3.6-flash"
     database_url: str = "postgresql+psycopg://groww:groww@localhost:5432/groww"
     google_client_id: str = ""
     google_client_secret: SecretStr = SecretStr("")

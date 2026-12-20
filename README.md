@@ -50,7 +50,7 @@ All of these go in `.env`, which is never committed.
 | `LLM_MODEL` | `claude-opus-5-5` (used when `LLM_PROVIDER` is `anthropic`) |
 | `LLM_PROVIDER` | `anthropic` (default) or `gemini`. Picks which model answers; everything else is unchanged |
 | `GEMINI_API_KEY` | Google AI Studio key, needed only when `LLM_PROVIDER=gemini`. Free-tier prompts may be used by Google to improve its products, so use a paid-tier key for anything beyond public data |
-| `GEMINI_MODEL` | `gemini-3.8-flash` |
+| `GEMINI_MODEL` | `gemini-3.6-flash` |
 | `DATABASE_URL` | Must start `postgresql+psycopg://` |
 | `APP_PASSWORD` | The shared sign-in password. Use a long one |
 | `SESSION_SECRET` | A long random string that signs the session cookie |
