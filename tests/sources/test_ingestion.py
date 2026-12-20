@@ -67,6 +67,34 @@ def test_fetch_raises_on_http_error():
         fetch(mid_source())
 
 
+@respx.mock
+def test_fetch_tries_again_after_a_dropped_connection(monkeypatch):
+    pauses = []
+    monkeypatch.setattr("backend.sources.fetch.time.sleep", pauses.append)
+    dropped = [httpx.ConnectError("reset"), httpx.ReadTimeout("slow")]
+    route = respx.get(MID).mock(side_effect=[*dropped, httpx.Response(200, content=b"page")])
+    assert fetch(mid_source()) == b"page"
+    assert route.call_count == 3 and len(pauses) == 2
+
+
+@respx.mock
+def test_fetch_gives_up_after_three_dropped_connections(monkeypatch):
+    monkeypatch.setattr("backend.sources.fetch.time.sleep", lambda _: None)
+    route = respx.get(MID).mock(side_effect=httpx.ConnectError("reset"))
+    with pytest.raises(httpx.ConnectError):
+        fetch(mid_source())
+    assert route.call_count == 3
+
+
+@respx.mock
+def test_fetch_does_not_retry_a_page_that_answered_with_an_error(monkeypatch):
+    monkeypatch.setattr("backend.sources.fetch.time.sleep", lambda _: None)
+    route = respx.get(MID).mock(return_value=httpx.Response(404))
+    with pytest.raises(httpx.HTTPStatusError):
+        fetch(mid_source())
+    assert route.call_count == 1
+
+
 def test_parse_keeps_headings_and_drops_page_chrome():
     parsed = sections()
     text = " ".join(s.text for s in parsed)
