@@ -102,10 +102,18 @@ They write `evals/results.md`, including 15 sampled claims to check by eye. Whil
 
 ## Deploy
 
-1. Create a Postgres database with pgvector (for example Neon). Change its URL prefix to `postgresql+psycopg://`.
-2. Create a Docker web service (for example on Render) from this repository. Add the settings above; `PORT` is supplied by the host. Migrations run at each start.
-3. Fetch the sources once: start a weekly run, or run `python -m backend.sources.refresh` against the deployed database.
-4. In the GitHub repository, add the secrets `APP_URL` and `CRON_TOKEN`. [The workflow](.github/workflows/weekly.yml) then starts a run every Monday at 09:00 IST.
+The included [Render Blueprint](render.yaml) deploys the app as a free Docker web service. The database is hosted separately on Neon because the app requires pgvector.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/hardasprachti/Final_Graduation_Project)
+
+1. Create a free Neon project and enable pgvector with `CREATE EXTENSION IF NOT EXISTS vector;`.
+2. Copy the Neon connection string and change its prefix from `postgresql://` to `postgresql+psycopg://`.
+3. Click the deploy button above and use the free plan. Enter the database URL, app password and Gemini API key when Render asks for them. Render generates the session and cron secrets. Add the Google settings later only if you need Docs or Gmail actions.
+4. Wait for the first deploy. The container runs Alembic migrations at startup and the health check uses `/health`.
+5. Fetch the sources once by running `python -m backend.sources.refresh` locally with `DATABASE_URL` set to the deployed database URL.
+6. In the GitHub repository, add the secrets `APP_URL` and `CRON_TOKEN`. [The workflow](.github/workflows/weekly.yml) then starts a run every Monday at 09:00 IST.
+
+Render's free web service sleeps after 15 minutes of inactivity and takes about one minute to wake. Free databases may also pause or expire according to the provider's limits.
 
 To try the image locally:
 
