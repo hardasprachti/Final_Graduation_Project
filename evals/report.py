@@ -19,7 +19,7 @@ def write(path: Path, results: dict[str, str], findings) -> None:
         "# Evaluation results",
         "",
         f"- Run at: {dt.datetime.now(dt.UTC):%Y-%m-%d %H:%M} UTC",
-        f"- Model: {get_settings().llm_model}",
+        f"- Model: {get_settings().active_model}",
         f"- Sources: {findings.corpus}",
         f"- Tokens: {findings.recorder.usage['input_tokens']:,} input, "
         f"{findings.recorder.usage['output_tokens']:,} output, "

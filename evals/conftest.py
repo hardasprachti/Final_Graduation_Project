@@ -89,13 +89,13 @@ def world():
     from backend.actions.gateway import RecordingGateway
     from backend.api.app import create_app
     from backend.api.deps import get_gateway, get_llm
-    from backend.llm import claude
+    from backend.llm import build_client
     from backend.llm.client import LLMError
     from backend.safety.pii import scrub
     from backend.sources.index import Index
     from backend.sources.refresh import refresh_all
 
-    recorder = support.Recorder(claude.ClaudeClient())
+    recorder = support.Recorder(build_client())
     try:
         recorder.complete(
             task="probe",
@@ -105,7 +105,8 @@ def world():
             effort="low",
         )
     except LLMError as error:
-        pytest.exit(f"no model access ({error}). Set ANTHROPIC_API_KEY or run `ant auth login`.", 2)
+        hint = "Set the key for LLM_PROVIDER (ANTHROPIC_API_KEY or GEMINI_API_KEY)."
+        pytest.exit(f"no model access ({error}). {hint}", 2)
 
     _fresh_database()
     pages = _mock_fixture_pages() if USE_FIXTURES else None
