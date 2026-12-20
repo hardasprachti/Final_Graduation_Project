@@ -21,11 +21,7 @@ def use(monkeypatch):
 
 def test_anthropic_is_the_default(monkeypatch):
     monkeypatch.delenv("LLM_PROVIDER", raising=False)
-    settings_module.get_settings.cache_clear()
-    try:
-        assert settings_module.get_settings().llm_provider == "anthropic"
-    finally:
-        settings_module.get_settings.cache_clear()
+    assert settings_module.Settings(_env_file=None).llm_provider == "anthropic"
 
 
 def test_gemini_is_chosen_by_the_setting(use):

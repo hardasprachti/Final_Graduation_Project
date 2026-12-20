@@ -29,6 +29,26 @@ def _api_message(response: httpx.Response) -> str:
         return ""
 
 
+def _daily_quota(response: httpx.Response, model: str) -> str | None:
+    """Words for a used-up daily quota, or None. Waiting a few seconds cannot clear a daily limit."""
+    try:
+        details = response.json()["error"]["details"]
+    except (ValueError, KeyError, TypeError):
+        return None
+    if not any(
+        "PerDay" in str(violation.get("quotaId", ""))
+        for detail in details
+        for violation in detail.get("violations") or []
+    ):
+        return None
+    hours = ""
+    for detail in details:
+        delay = str(detail.get("retryDelay", ""))
+        if delay.endswith("s") and delay[:-1].replace(".", "", 1).isdigit():
+            hours = f", resets in about {round(float(delay[:-1]) / 3600)} hours"
+    return f"the daily free-tier quota for {model} is used up{hours}"
+
+
 def _text(candidate: dict) -> str:
     parts = (candidate.get("content") or {}).get("parts") or []
     return "".join(part.get("text", "") for part in parts if not part.get("thought"))
@@ -61,6 +81,8 @@ class GeminiClient:
                 raise LLMError(f"{task}: model request failed (network error)") from None
             if response.status_code == 200:
                 return response.json()
+            if response.status_code == 429 and (daily := _daily_quota(response, self._model)):
+                raise LLMError(f"{task}: model request failed (HTTP 429) {daily}")
             if response.status_code in RETRYABLE and attempt < RETRIES:
                 self._sleep(self._pause(response, attempt))
                 continue

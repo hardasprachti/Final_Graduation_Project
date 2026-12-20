@@ -151,6 +151,27 @@ def test_giving_up_names_the_status_but_never_the_key_or_the_prompt():
     assert len(sent) == 4  # one try and three retries
 
 
+def daily_quota_exhausted():
+    details = [
+        {
+            "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+            "violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}],
+        },
+        {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "54000s"},
+    ]
+    error = {"message": "You exceeded your current quota", "details": details}
+    return httpx.Response(429, json={"error": error})
+
+
+def test_a_used_up_daily_quota_is_not_retried_and_says_when_it_resets():
+    client, sent, pauses = client_for(daily_quota_exhausted())
+    with pytest.raises(LLMError) as raised:
+        call(client)
+    assert len(sent) == 1 and pauses == []
+    message = str(raised.value)
+    assert "daily" in message and "gemini-test" in message and "15 hours" in message
+
+
 def test_a_bad_request_is_not_retried_and_says_why():
     bad = httpx.Response(400, json={"error": {"message": "API key not valid", "status": "INVALID_ARGUMENT"}})
     client, sent, _ = client_for(bad)
